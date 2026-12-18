@@ -1,4 +1,24 @@
-# Welcome to your organization's demo respository
-This code repository (or "repo") is designed to demonstrate the best GitHub has to offer with the least amount of noise.
+# MAIL-GPU
 
-The repo includes an `index.html` file (so it can render a web page), two GitHub Actions workflows, and a CSS stylesheet dependency.
+通过 SSH 查看多台 Linux 服务器的 NVIDIA GPU 使用率、显存和进程，按权限终止任务。
+
+## 快速开始
+
+1. 本机安装 Python 3.10+ 和 OpenSSH，完整解压 `mailGPU.zip`。
+2. Windows 双击 `启动mailGPU.cmd`，macOS 双击 `启动mailGPU.command`。启动器自动安装缺失依赖并打开浏览器。按 Ctrl+C 停止服务。
+3. 在 `~/.ssh/config` 配置服务器别名，确认能用密钥登录。在「集群总览 → 添加服务器」勾选别名，点击「应用选择」。
+
+默认使用 [8867](http://127.0.0.1:8867/)，旧版仍运行时使用 [8868](http://127.0.0.1:8868/)。**平台无登录验证，仅在可信电脑上使用，勿转发端口。**
+
+「运行进程」按显卡分行。GPU 利用率是该进程在当前卡上的 SM 利用率。CPU 利用率按整个进程统计，单核为 100%，多核可超过 100%。无法采样时显示「—」。
+
+## 终止进程
+
+点击显卡，核对服务器、用户、命令和 PID。优先选择 SIGTERM，强制终止可能丢失训练进度。
+
+- **自己的进程**　点击「终止」，输入 PID 确认。
+- **他人的进程**　点击「sudo 终止」，输入当前 SSH 账号的 sudo 密码并确认。密码仅用一次，无需安装节点助手。
+
+服务器需有 NVIDIA 驱动和 Python 3。终止进程需 Linux 5.3+、Python 3.9+ 和 pidfd。跨用户操作要求账号已有以目标用户身份运行系统 Python 的 sudo 权限。
+
+[GPL-3.0](LICENSE) · [开源说明](NOTICE.md)

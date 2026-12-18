@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAIL-GPU · 实验室显卡管理</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header><div class="wrap bar">
+<div class="brand"><img src="/static/logo.svg" width="46" height="46" alt="">MAIL-GPU</div>
+<nav id="nav" hidden><button data-tab="0">集群总览</button><button data-tab="1">进程管理</button><button data-tab="2">操作记录</button></nav>
+</div></header>
+<main class="wrap">
+<div id="app" hidden>
+<div class="heading"><h1 id="heading"></h1><div class="actions"><span id="updated"></span>
+<select id="auto" aria-label="刷新频率"><option value="3">每 3 秒</option><option value="10" selected>每 10 秒</option><option value="30">每 30 秒</option><option value="60">每 60 秒</option><option value="0">手动刷新</option></select>
+<button id="refresh" class="primary">刷新</button></div></div>
+<div id="error" hidden role="alert"></div>
+<div id="overview"><div id="stats"></div>
+<section id="map"><div class="sectionHead"><h2>显卡分布</h2><div id="legend"><i></i>空闲<i></i>运行中<i></i>高负载 ≥ 90%<i></i>显存占用</div><button id="addHost" class="primary"><span aria-hidden="true">＋</span>添加服务器</button></div>
+<div id="machines"></div></section></div>
+<section id="processes"><div class="sectionHead"><h2>运行进程 <span id="count"></span></h2>
+<div class="filters"><button id="clear" hidden>清除筛选</button><select id="server" aria-label="服务器"></select>
+<select id="gpu" aria-label="显卡"></select><label class="search" id="search"><input id="query" placeholder="搜索用户、PID 或命令" aria-label="搜索用户、PID 或命令"></label></div></div>
+<div id="table" class="scroll"></div></section>
+<section id="events" class="scroll" hidden></section>
+<footer id="note"></footer></div></main>
+<dialog id="picker" aria-labelledby="pickTitle">
+<div class="modalHead"><h2 id="pickTitle">添加与管理服务器</h2><button class="flat" id="dismiss" aria-label="关闭">✕</button></div>
+<p class="sub">管理端 ~/.ssh/config 与平台配置</p>
+<div class="pickTools"><input type="search" id="findHost" aria-label="搜索服务器" placeholder="搜索服务器名称或 SSH 别名"><button id="rescan">重新读取</button></div>
+<div id="pickError" hidden class="warn" role="alert"></div>
+<div class="pickTools"><span class="sub" id="chosenCount"></span><button class="flat" id="none">全部关闭</button></div>
+<div id="pickList"></div>
+<p class="sub pickNote">仅调整本机的监控范围。关闭监控不会关机，也不会中断训练。</p>
+<div class="buttons"><button id="cancelPick">取消</button><button class="primary" id="saveHosts">应用选择</button></div>
+</dialog>
+<dialog id="dialog"></dialog><div id="toast" hidden role="status"></div>
+<script src="/static/app.js"></script></body></html>

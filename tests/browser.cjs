@@ -1,0 +1,81 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+
+;(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:1440,height:1000}})
+  p.setDefaultTimeout(5000)
+  const errors=[],requests=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const procs=[{pid:73,user:'alice',allowed:true,gpuUtil:63,cpuUtil:154.5},{pid:74,user:'bob',sudoRequired:true,gpuUtil:0,cpuUtil:null}]
+    .map(x=>({...x,cmd:'train.py',mem:1024,age:60,key:String(x.pid),login:'alice',alias:'node'}))
+  const card={index:0,model:'GPU',total:8192,used:2048,util:92,procs}
+  let enabled=true
+  // Intercept every request. No connection to a controller or SSH host.
+  await p.route('**/*',route=>{
+   const req=route.request(), url=new URL(req.url()).pathname
+   if(['/','/static/app.js','/static/style.css','/static/logo.svg'].includes(url))
+    return route.fulfill({path:path.join(__dirname,'../static',url==='/'?'index.html':path.basename(url))})
+   const send=json=>route.fulfill({json})
+   if(url==='/api/mode')return send({sudoMode:'direct'})
+   if(url==='/api/state')return send({time:Date.now(),hosts:enabled?[{name:'node',cards:[card]}]:[]})
+   if(url==='/api/servers'){
+    if(req.method()==='GET')return send({items:[{id:'n',name:'node',enabled,source:'SSH config'}]})
+    enabled=req.postDataJSON().ids.includes('n')
+    return send({count:Number(enabled)})
+   }
+   if(url==='/api/stop'){
+    requests.push(req.postDataJSON())
+    return send({message:'OK'})
+   }
+   return route.abort()
+  })
+  await p.goto('http://mailgpu.invalid/')
+  await p.waitForSelector('.card')
+  assert.equal(await p.inputValue('#auto'),'10')
+  await p.selectOption('#auto','3')
+  assert.equal(await p.innerText('.compute strong'),'92%')
+  assert.equal(await p.innerText('.vram strong'),'25%')
+  assert.deepEqual((await p.locator('#table th').allTextContents()).slice(5,7),['GPU利用率','CPU利用率'])
+  assert.deepEqual(await p.locator('.process-util').allTextContents(),['63%','154.5%','0%','—'])
+  await p.locator('.cmd').first().click()
+  assert.match(await p.innerText('#dialog'),/63%[\s\S]*154\.5%/)
+  await p.click('#close')
+  await p.click('#addHost')
+  await p.click('.pick')
+  await p.click('#rescan')
+  await p.click('#saveHosts:enabled')
+  await p.click('#startPick')
+  await p.click('.pick')
+  await p.click('#saveHosts')
+  await p.click('.card')
+  await p.fill('#query','73')
+  await p.click('.stop')
+  await p.fill('#verify','0')
+  assert.ok(await p.isDisabled('#go'))
+  await p.fill('#verify','73')
+  await p.click('#go')
+  await p.waitForSelector('#dialog',{state:'hidden'})
+  await p.fill('#query','74')
+  await p.click('.stop')
+  assert.equal(await p.getAttribute('#sudoPassword','type'),'password')
+  assert.equal(await p.locator('#verify').count(),0)
+  assert.ok(await p.isDisabled('#go'))
+  await p.fill('#sudoPassword','test')
+  await p.selectOption('#signal','KILL')
+  assert.equal(await p.inputValue('#sudoPassword'),'')
+  await p.fill('#sudoPassword','test')
+  await p.click('#go')
+  await p.waitForSelector('#dialog',{state:'hidden'})
+  assert.equal(await p.inputValue('#sudoPassword'),'')
+  assert.deepEqual(requests,[{pid:73,key:'73',sig:'TERM'},{pid:74,key:'74',sig:'KILL',password:'test'}])
+  await p.setViewportSize({width:390,height:844})
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  assert.equal(await p.locator('.process-util').count(),2)
+  assert.ok(await p.locator('#table').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  assert.deepEqual(errors,[])
+  console.log('Browser OK')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
